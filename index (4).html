@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amigo Secreto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: festivo e caloroso, mas discreto — é um segredo
+   IDEA: um embrulho com etiqueta; cada link é um presente fechado
+   PICTURE: caixa de presente desenhada em SVG, que abre na revelação
+   COLOUR and TYPE: vermelho-cranberry dominante, verde-pinheiro de apoio, dourado de destaque; Fredoka + Nunito
+   LAYOUT: faixa vermelha com o presente, depois a lista de envio em uma coluna */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#14090c);--ink:light-dark(#1d1215,#f6ecee);--mut:light-dark(#6d5a5f,#c2aab0);
+--red:light-dark(#9b1b30,#7a1426);--red2:light-dark(#c2283f,#a81f36);--pine:light-dark(#1f5c45,#5fb58f);
+--gold:#e2b33c;--card:light-dark(#fbf6f7,#22121a);--line:light-dark(#ecdfe2,#3a2229)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.hero{background:var(--red);color:#fff;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:24px;align-items:center}
+.hero h1{font:700 clamp(34px,6vw,52px)/1.05 Fredoka,sans-serif;margin:0 0 12px;text-wrap:balance}
+.hero p{margin:0;max-width:34em;color:#ffe9ec;font-size:17px}
+.gift{width:100%;max-width:300px;justify-self:center;aspect-ratio:1}
+.wrap{max-width:760px;margin:0 auto}
+h2{font:600 24px/1.2 Fredoka,sans-serif;margin:0 0 6px}
+.mut{color:var(--mut)}
+.btn{font:600 16px Fredoka,sans-serif;border:0;border-radius:999px;min-height:44px;padding:10px 20px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;white-space:nowrap}
+.btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.pri{background:var(--gold);color:#3a2400}
+.pri:hover{filter:brightness(1.05)}
+.big{font-size:20px;min-height:56px;padding:14px 30px}
+.wa{background:var(--pine);color:#fff}
+.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.ghost:hover{border-color:var(--mut)}
+.list{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:10px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.who{flex:1 1 140px;font:600 19px Fredoka,sans-serif;display:flex;align-items:center;gap:10px}
+.pill{font:700 13px Nunito,sans-serif;padding:3px 10px;border-radius:999px;background:var(--line);color:var(--mut)}
+.pill.ok{background:var(--pine);color:#fff}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.note{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-top:22px;font-size:15px}
+.note b{color:var(--red2)}
+.foot{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:22px}
+.confirm{display:none;background:var(--card);border:1.5px solid var(--red2);border-radius:16px;padding:14px 16px;margin-top:14px}
+.confirm.on{display:block}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+/* revelação */
+.reveal{min-height:100vh;background:var(--red);color:#fff;display:grid;place-items:center;text-align:center;padding:32px 18px}
+.reveal .gift{max-width:260px}
+.reveal h1{font:700 clamp(30px,6vw,44px)/1.1 Fredoka,sans-serif;margin:8px 0}
+.reveal p{color:#ffe9ec;margin:6px auto;max-width:28em}
+.name{font:700 clamp(44px,12vw,80px)/1 Fredoka,sans-serif;color:var(--gold);margin:14px 0 8px;overflow-wrap:anywhere}
+.lid{transition:transform .7s cubic-bezier(.3,1.6,.5,1)}
+.open .lid{transform:translate(18px,-46px) rotate(14deg)}
+.back{color:#ffe9ec;margin-top:18px;display:inline-block}
+@media(prefers-reduced-motion:reduce){.lid{transition:none}}
+@media(max-width:600px){.hero{grid-template-columns:1fr}.gift{max-width:200px;grid-row:1}.acts{width:100%}.acts .btn{flex:1}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+<script>
+{
+const PEOPLE=["Adri","Rebeca","Evelyn","Gigi","Julia","Kaly","Roberta","Vitória","Thais"];
+const ME="Thais";
+const BASE=location.origin+location.pathname;
+const STORE="amigo-secreto-dez-2026";
+const app=document.getElementById('app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const giftSVG=`<svg class="gift" viewBox="0 0 200 200" aria-hidden="true">
+<ellipse cx="100" cy="182" rx="70" ry="9" fill="rgba(0,0,0,.22)"/>
+<rect x="38" y="88" width="124" height="92" rx="8" fill="#1f5c45"/>
+<rect x="38" y="88" width="124" height="18" fill="rgba(0,0,0,.18)"/>
+<rect x="92" y="88" width="16" height="92" fill="#e2b33c"/>
+<rect x="150" y="96" width="8" height="80" rx="3" fill="rgba(255,255,255,.12)"/>
+<g class="lid">
+<rect x="30" y="64" width="140" height="28" rx="7" fill="#2a7558"/>
+<rect x="30" y="64" width="140" height="7" rx="4" fill="rgba(255,255,255,.18)"/>
+<rect x="92" y="64" width="16" height="28" fill="#f0c95a"/>
+<path d="M100 64 C78 30 50 38 62 56 C68 64 86 64 100 64Z" fill="#e2b33c"/>
+<path d="M100 64 C122 30 150 38 138 56 C132 64 114 64 100 64Z" fill="#c9971f"/>
+<circle cx="100" cy="62" r="8" fill="#f0c95a"/>
+</g>
+<g transform="rotate(-12 150 140)"><rect x="132" y="120" width="44" height="28" rx="5" fill="#fff"/><circle cx="139" cy="134" r="3" fill="#9b1b30"/><line x1="146" y1="130" x2="168" y2="130" stroke="#c2aab0" stroke-width="3" stroke-linecap="round"/><line x1="146" y1="138" x2="162" y2="138" stroke="#c2aab0" stroke-width="3" stroke-linecap="round"/></g>
+</svg>`;
+
+/* sorteio: embaralhamento justo com crypto até ninguém ficar consigo mesmo */
+function rnd(n){const a=new Uint32Array(1),lim=Math.floor(4294967296/n)*n;let x;do{crypto.getRandomValues(a);x=a[0]}while(x>=lim);return x%n}
+function derange(list){let p;do{p=list.slice();for(let i=p.length-1;i>0;i--){const j=rnd(i+1);[p[i],p[j]]=[p[j],p[i]]}}while(p.some((x,i)=>x===list[i]));return p}
+
+/* o nome sorteado vai embaralhado no link, para ninguém ler sem abrir */
+function encode(g,t){const b=new TextEncoder().encode(g+"\n"+t),k=crypto.getRandomValues(new Uint8Array(4));
+ const out=[...k,...b.map((v,i)=>v^k[i%4]^((i*37+11)&255))];return 'as-'+out.map(v=>v.toString(16).padStart(2,'0')).join('')}
+function decode(h){try{if(!/^as-[0-9a-f]{12,}$/.test(h))return null;const hex=h.slice(3),by=[];for(let i=0;i<hex.length;i+=2)by.push(parseInt(hex.substr(i,2),16));
+ const k=by.slice(0,4),b=by.slice(4).map((v,i)=>v^k[i%4]^((i*37+11)&255));const s=new TextDecoder('utf-8',{fatal:true}).decode(new Uint8Array(b));
+ const [g,t]=s.split("\n");return g&&t?{g,t}:null}catch(e){return null}}
+
+function load(){try{return JSON.parse(localStorage.getItem(STORE))}catch(e){return null}}
+function save(d){try{localStorage.setItem(STORE,JSON.stringify(d))}catch(e){}}
+let state=load();
+const link=tok=>BASE+'#'+tok;
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1800)}
+
+function draw(){const p=derange(PEOPLE);state={at:Date.now(),sent:{},pairs:PEOPLE.map((g,i)=>({g,tok:encode(g,p[i])}))};save(state);render()}
+
+function organizer(){
+ const hasDraw=state&&state.pairs;
+ let body;
+ if(!hasDraw){
+  body=`<h2>Tudo pronto para sortear</h2>
+  <p class="mut">${PEOPLE.length} participantes: ${PEOPLE.map(esc).join(', ')}.</p>
+  <div class="foot"><button class="btn pri big" id="go">Sortear agora</button></div>`;
+ }else{
+  const sent=Object.keys(state.sent).length;
+  body=`<h2>Envie o link de cada pessoa</h2>
+  <p class="mut">Os nomes sorteados estão embaralhados dentro dos links: você não vê quem tirou quem. Enviados: ${sent} de ${state.pairs.length}.</p>
+  <ul class="list">${state.pairs.map((p,i)=>{
+   const ok=state.sent[p.g];
+   const msg=`Oi, ${p.g}! Saiu o sorteio do amigo secreto. Abra este link para ver quem você tirou (só você vai ver):\n${link(p.tok)}`;
+   const me=p.g===ME;
+   return `<li class="row"><div class="who">${esc(p.g)} <span class="pill ${ok?'ok':''}">${ok?'Enviado':(me?'Você':'Pendente')}</span></div>
+   <div class="acts">${me?`<button class="btn pri" data-me="${i}">Ver o meu</button>`:
+   `<a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" data-sent="${i}">WhatsApp</a>`}
+   <button class="btn ghost" data-copy="${i}">Copiar link</button></div></li>`}).join('')}</ul>
+  <div class="note"><b>Como enviar:</b> o botão WhatsApp abre a conversa com a mensagem pronta; é só escolher o contato e enviar.</div>
+  <div class="foot"><button class="btn ghost" id="redo">Sortear de novo</button><span class="mut" style="font-size:14px">Sorteado em ${new Date(state.at).toLocaleString('pt-BR')}</span></div>
+  <div class="confirm" id="cf"><p style="margin:0 0 10px"><b>Refazer o sorteio?</b> Os links já enviados vão ficar errados e você terá que reenviar para todo mundo.</p>
+  <div class="acts"><button class="btn pri" id="yes">Sim, sortear de novo</button><button class="btn ghost" id="no">Cancelar</button></div></div>`;
+ }
+ app.innerHTML=`<header class="band hero"><div><h1>Amigo secreto</h1><p>O sorteio mistura os nomes de verdade, ninguém tira o próprio nome e cada pessoa só vê quem ela tirou. Nem quem organiza fica sabendo.</p></div>${giftSVG}</header>
+ <main class="band"><div class="wrap">${body}</div></main>`;
+}
+
+function reveal(d){
+ const canBack=!!(state&&state.pairs);
+ app.innerHTML=`<section class="reveal"><div>
+ <div id="g">${giftSVG}</div>
+ ${d?`<h1>Oi, ${esc(d.g)}!</h1><p>Seu amigo secreto está aqui dentro. Abra longe de olhares curiosos.</p>
+ <div id="res"><button class="btn pri big" id="open" style="margin-top:14px">Abrir o presente</button></div>`
+ :`<h1>Link inválido</h1><p>Esse link parece incompleto. Peça para quem organizou enviar de novo.</p>`}
+ ${canBack?`<a class="back" href="#" id="back">Voltar ao sorteio</a>`:''}
+ </div></section>`;
+}
+
+function render(){const h=location.hash.slice(1);if(h.startsWith('as-'))reveal(decode(h));else organizer()}
+
+app.addEventListener('click',e=>{
+ const t=e.target.closest('button,a');if(!t)return;
+ if(t.id==='go')draw();
+ else if(t.id==='redo')document.getElementById('cf').classList.add('on');
+ else if(t.id==='no')document.getElementById('cf').classList.remove('on');
+ else if(t.id==='yes')draw();
+ else if(t.id==='back'){e.preventDefault();location.hash='';render()}
+ else if(t.id==='open'){const d=decode(location.hash.slice(1));document.getElementById('g').classList.add('open');
+  document.getElementById('res').innerHTML=`<p>Você tirou</p><div class="name"></div><p>Guarde segredo até o dia da troca.</p>`;
+  document.querySelector('.name').textContent=d.t}
+ else if(t.dataset.me){location.hash=state.pairs[+t.dataset.me].tok}
+ else if(t.dataset.sent){state.sent[state.pairs[+t.dataset.sent].g]=1;save(state);setTimeout(render,300)}
+ else if(t.dataset.copy){const p=state.pairs[+t.dataset.copy];
+  navigator.clipboard.writeText(link(p.tok)).then(()=>{state.sent[p.g]=1;save(state);render();toast('Link de '+p.g+' copiado')},()=>toast('Não consegui copiar'))}
+});
+addEventListener('hashchange',render);
+render();
+}
+</script>
+</body>
+</html>
